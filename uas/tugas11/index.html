@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pustaka File Multimedia — UAS Archive</title>
+    <link rel="stylesheet" href="../site_nav.css">
+    <style>
+        :root { color-scheme: light; --blue: #438fc8; --blue-dark: #2874ad; --ink: #20364b; --muted: #6e8295; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 20px 50px; background: linear-gradient(145deg, #f7fbff, #eaf5ff); color: var(--ink); font-family: "Segoe UI", Arial, sans-serif; }
+        main { width: min(940px, 100%); margin: 0 auto; padding: clamp(22px, 5vw, 42px); border: 1px solid #dcebf7; border-radius: 22px; background: #fff; box-shadow: 0 18px 50px rgba(49, 103, 145, .1); }
+        .eyebrow { margin: 0 0 8px; color: var(--blue-dark); font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+        h1 { margin: 0; font-size: clamp(27px, 5vw, 36px); }
+        .intro, .storage-note { color: var(--muted); line-height: 1.6; }
+        .upload-panel { margin-top: 24px; padding: 22px; border: 1px solid #dcebf7; border-radius: 16px; background: #f8fbff; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+        input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbdceb; border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+        button, .button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; padding: 0 15px; border: 0; border-radius: 9px; background: var(--blue); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        button:hover, .button:hover { background: var(--blue-dark); }
+        button:disabled { opacity: .6; cursor: wait; }
+        .submit { margin-top: 18px; }
+        .notice { margin: 18px 0; padding: 13px 15px; border: 1px solid #ccebd8; border-radius: 10px; background: #eaf8f0; color: #17653c; line-height: 1.5; }
+        .notice.error { border-color: #f3d3d6; background: #fff0f1; color: #8c3540; }
+        [hidden] { display: none !important; }
+        .section-title { margin: 32px 0 14px; font-size: 21px; }
+        .asset-list { display: grid; gap: 12px; }
+        .asset-card { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 18px; padding: 14px; border: 1px solid #dfebf5; border-radius: 14px; background: #fff; }
+        .asset-preview { display: grid; min-height: 112px; place-items: center; overflow: hidden; border-radius: 10px; background: #eef7ff; color: #668098; }
+        .asset-preview img, .asset-preview video { width: 100%; max-height: 180px; object-fit: contain; }
+        .asset-preview audio { width: 94%; }
+        .asset-details { min-width: 0; }
+        .asset-details h3 { margin: 3px 0 7px; overflow-wrap: anywhere; }
+        .asset-meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+        .asset-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .button { min-height: 35px; padding: 0 12px; font-size: 13px; }
+        .button-light { border: 1px solid #d7e8f5; background: #fff; color: #47718f; }
+        .button-danger { background: #fff1f1; color: #a33b45; }
+        .empty-state { padding: 24px; border: 1px dashed #cbdceb; border-radius: 12px; color: var(--muted); text-align: center; }
+        .storage-note { margin: 12px 0 0; font-size: 12px; }
+        @media (max-width: 600px) { body { padding: 18px 12px 35px; } .form-grid, .asset-card { grid-template-columns: 1fr; } .asset-preview { min-height: 150px; } }
+    </style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="../index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links"><a class="uas-nav__home" href="../index.html#beranda">Beranda</a><a href="../index.html#tools">Tools</a><a href="../index.html#games">Games</a></div>
+    </nav>
+    <main>
+        <p class="eyebrow">Tugas 11 · Pustaka lokal</p>
+        <h1>Pustaka File Multimedia</h1>
+        <p class="intro">Kelola file gambar, audio, dan video dari browser ini.</p>
+        <div id="asset-status" class="notice" role="status" hidden></div>
+        <section class="upload-panel" aria-label="Formulir tambah file">
+            <form id="asset-form">
+                <div class="form-grid">
+                    <div><label for="asset-title">Judul file</label><input id="asset-title" type="text" maxlength="120" required placeholder="Contoh: Cover album"></div>
+                    <div><label for="asset-file">File (maksimal 10 MB)</label><input id="asset-file" type="file" accept="image/*,audio/*,video/*" required></div>
+                </div>
+                <button class="submit" type="submit">Tambah ke pustaka</button>
+            </form>
+            <p class="storage-note">File disimpan hanya pada browser/perangkat ini. Vercel statis tidak menyimpan atau membagikan file ke pengguna lain.</p>
+        </section>
+        <h2 class="section-title">Daftar file</h2>
+        <div id="asset-list" class="asset-list" aria-live="polite"><p class="empty-state">Memuat penyimpanan lokal…</p></div>
+    </main>
+    <script src="../asset-library.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TTS & Flashcard Suara — UAS Archive</title>
+    <link rel="stylesheet" href="site_nav.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 20px 50px; background: linear-gradient(180deg, #eaf5ff, #fff 320px); color: #20364b; font-family: "Segoe UI", Arial, sans-serif; }
+        main { width: min(820px, 100%); margin: 0 auto; padding: clamp(22px, 5vw, 38px); border: 1px solid #dcebf7; border-radius: 20px; background: #fff; box-shadow: 0 16px 45px rgba(49, 103, 145, .1); }
+        h1 { margin: 0; font-size: clamp(26px, 5vw, 34px); }
+        .intro, .hint { color: #6e8295; line-height: 1.6; }
+        h2 { margin: 28px 0 14px; font-size: 20px; }
+        .flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { min-height: 44px; padding: 11px 14px; border: 1px solid #cfe2f1; border-radius: 10px; background: #f3f9ff; color: #315d80; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+        button:hover { border-color: #8fc2e6; background: #eaf5ff; }
+        .primary { margin-top: 12px; border-color: #438fc8; background: #438fc8; color: #fff; text-align: center; }
+        .primary:hover { background: #2874ad; color: #fff; }
+        textarea, select { width: 100%; padding: 12px; border: 1px solid #cbdceb; border-radius: 9px; color: #20364b; font: inherit; }
+        textarea { resize: vertical; }
+        label { display: block; margin: 12px 0 7px; font-size: 14px; font-weight: 700; }
+        .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .controls select { flex: 1; min-width: 180px; }
+        .notice { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: #f1f8fe; color: #315d80; }
+        .notice.error { background: #fff0f1; color: #8c3540; }
+        audio { width: 100%; margin-top: 14px; }
+        @media (max-width: 600px) { body { padding: 18px 12px 35px; } .flashcard-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links"><a class="uas-nav__home" href="index.html#beranda">Beranda</a><a href="index.html#tools">Tools</a><a href="index.html#games">Games</a></div>
+    </nav>
+    <main>
+        <p class="intro">Teks dapat dibacakan menggunakan fitur suara yang tersedia di browser dan perangkat Anda.</p>
+        <h1>Flashcard & Generator Suara</h1>
+        <h2>Pilih flashcard</h2>
+        <div class="flashcard-grid">
+            <button type="button" class="preset">Selamat datang di UAS Archive.</button>
+            <button type="button" class="preset">Kecerdasan buatan membantu manusia dalam berbagai pekerjaan.</button>
+            <button type="button" class="preset">Multimedia interaktif membuat pembelajaran lebih menarik.</button>
+            <button type="button" class="preset">Teruslah berlatih dan mencoba hal-hal baru.</button>
+        </div>
+        <h2>Atau masukkan teks sendiri</h2>
+        <label for="speech-text">Teks untuk dibacakan</label>
+        <textarea id="speech-text" rows="4" maxlength="1000" placeholder="Ketik teks bahasa Indonesia di sini…"></textarea>
+        <div class="controls">
+            <select id="voice-select" aria-label="Pilih suara"></select>
+            <button type="button" id="speak-button" class="primary">Bacakan teks</button>
+            <button type="button" id="stop-button">Hentikan</button>
+        </div>
+        <p id="speech-status" class="notice" role="status">Memeriksa dukungan suara browser…</p>
+        <p class="hint">Suara dihasilkan oleh browser; ketersediaan suara bahasa Indonesia bergantung pada perangkat.</p>
+    </main>
+    <script>
+        const speechText = document.getElementById('speech-text');
+        const voiceSelect = document.getElementById('voice-select');
+        const speechStatus = document.getElementById('speech-status');
+        const speakButton = document.getElementById('speak-button');
+
+        function loadVoices() {
+            if (!('speechSynthesis' in window)) {
+                speechStatus.textContent = 'Browser ini tidak mendukung fitur text-to-speech.';
+                speechStatus.classList.add('error');
+                speakButton.disabled = true;
+                return;
+            }
+            const voices = window.speechSynthesis.getVoices();
+            voiceSelect.replaceChildren();
+            const preferred = voices.filter(voice => voice.lang.toLowerCase().startsWith('id'));
+            (preferred.length ? preferred : voices).forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.name;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                voiceSelect.append(option);
+            });
+            speechStatus.textContent = preferred.length
+                ? 'Suara bahasa Indonesia tersedia.'
+                : 'Suara bahasa Indonesia tidak ditemukan; browser akan mencoba suara bawaan.';
+        }
+
+        document.querySelectorAll('.preset').forEach(button => {
+            button.addEventListener('click', () => {
+                speechText.value = button.textContent;
+                speechText.focus();
+            });
+        });
+        speakButton.addEventListener('click', () => {
+            const text = speechText.value.trim();
+            if (!text) {
+                speechStatus.textContent = 'Masukkan teks atau pilih flashcard terlebih dahulu.';
+                speechStatus.classList.add('error');
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                loadVoices();
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            const selectedVoice = window.speechSynthesis.getVoices().find(voice => voice.name === voiceSelect.value);
+            if (selectedVoice) utterance.voice = selectedVoice;
+            utterance.lang = selectedVoice ? selectedVoice.lang : 'id-ID';
+            utterance.onstart = () => {
+                speechStatus.textContent = 'Sedang membacakan teks…';
+                speechStatus.classList.remove('error');
+            };
+            utterance.onend = () => { speechStatus.textContent = 'Selesai membacakan teks.'; };
+            utterance.onerror = () => {
+                speechStatus.textContent = 'Suara gagal diputar. Periksa dukungan text-to-speech pada browser.';
+                speechStatus.classList.add('error');
+            };
+            window.speechSynthesis.speak(utterance);
+        });
+        document.getElementById('stop-button').addEventListener('click', () => {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            speechStatus.textContent = 'Pemutaran dihentikan.';
+        });
+        if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+    </script>
+</body>
+</html>

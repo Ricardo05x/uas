@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Game Vision AI — UAS Archive</title>
+    <link rel="stylesheet" href="site_nav.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 20px 50px; background: linear-gradient(145deg, #f7fbff, #eaf5ff); color: #20364b; font-family: "Segoe UI", Arial, sans-serif; }
+        main { width: min(840px, 100%); margin: 0 auto; padding: clamp(22px, 5vw, 38px); border: 1px solid #dcebf7; border-radius: 22px; background: #fff; box-shadow: 0 18px 50px rgba(49, 103, 145, .1); }
+        .eyebrow { margin: 0 0 8px; color: #2874ad; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+        h1 { margin: 0; font-size: clamp(27px, 5vw, 36px); }
+        .intro, .hint { color: #6e8295; line-height: 1.6; }
+        .mission { margin: 22px 0; padding: 20px; border: 1px solid #cfe5f6; border-radius: 15px; background: linear-gradient(135deg, #eff8ff, #f8fcff); }
+        .mission-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .mission-label { margin: 0; color: #597b97; font-size: 12px; font-weight: 750; text-transform: uppercase; }
+        #target-label { margin: 10px 0; color: #2679b4; font-size: clamp(25px, 5vw, 34px); font-weight: 800; }
+        button { min-height: 42px; padding: 0 15px; border: 0; border-radius: 9px; background: #438fc8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        button:hover { background: #2874ad; }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+        .light-button { border: 1px solid #c9e1f3; background: #fff; color: #347eaf; }
+        .light-button:hover { background: #f3f9ff; color: #2874ad; }
+        .play-panel { padding: 22px; border: 1px solid #e1edf6; border-radius: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: 700; }
+        input { width: 100%; padding: 11px; border: 1px solid #cbdceb; border-radius: 9px; background: #f8fbfe; }
+        #preview { display: none; max-width: 100%; max-height: 320px; margin: 18px auto; border: 1px solid #dceaf5; border-radius: 12px; }
+        #status { margin: 14px 0; padding: 12px 14px; border-radius: 9px; background: #f1f8fe; color: #315d80; line-height: 1.5; }
+        #status.error { background: #fff0f1; color: #8c3540; }
+        #status.success { background: #eaf8f0; color: #17653c; }
+        .results { margin: 18px 0 0; padding-left: 20px; color: #526a80; }
+        .hint { margin-bottom: 0; font-size: 13px; }
+        @media (max-width: 600px) { body { padding: 18px 12px 35px; } .mission-line { align-items: flex-start; flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links"><a class="uas-nav__home" href="index.html#beranda">Beranda</a><a href="index.html#tools">Tools</a><a href="index.html#games">Games</a></div>
+    </nav>
+    <main>
+        <p class="eyebrow">Praktikum multimedia · Tugas 5</p>
+        <h1>Game Vision AI</h1>
+        <p class="intro">Pilih foto, lalu tantang model AI di browser untuk mengenali objek misi.</p>
+        <section class="mission" aria-label="Misi saat ini">
+            <div class="mission-line"><p class="mission-label">Misi saat ini</p><button id="new-mission" class="light-button" type="button">Ganti misi</button></div>
+            <p id="target-label">Memilih misi…</p>
+            <p class="hint">AI mengenali objek dalam foto. Pastikan objek terlihat jelas.</p>
+        </section>
+        <section class="play-panel">
+            <label for="image-input">Pilih foto objek</label>
+            <input id="image-input" type="file" accept="image/*">
+            <img id="preview" alt="Pratinjau foto yang dipilih">
+            <div id="status" role="status" aria-live="polite">Memuat model pengenal gambar…</div>
+            <button id="check-image" type="button" disabled>Periksa foto</button>
+            <ol id="predictions" class="results" hidden></ol>
+        </section>
+        <p class="hint">Model AI dimuat melalui CDN dan pemrosesan foto dilakukan di browser. Foto tidak diunggah ke server.</p>
+    </main>
+    <script>
+        const missions = [
+            { label: 'Kucing', match: /cat/ },
+            { label: 'Anjing', match: /dog/ },
+            { label: 'Pisang', match: /banana/ },
+            { label: 'Mobil', match: /car|sports car/ },
+            { label: 'Cangkir kopi', match: /coffee mug|cup/ },
+            { label: 'Laptop', match: /laptop/ },
+            { label: 'Gitar', match: /guitar/ },
+            { label: 'Telepon genggam', match: /cellular telephone|cell phone|mobile phone/ },
+            { label: 'Botol minum', match: /water bottle|water jug/ }
+        ];
+        const targetLabel = document.getElementById('target-label');
+        const imageInput = document.getElementById('image-input');
+        const preview = document.getElementById('preview');
+        const statusBox = document.getElementById('status');
+        const checkButton = document.getElementById('check-image');
+        const predictionsList = document.getElementById('predictions');
+        let currentMission;
+        let model;
+        let imageUrl;
+        let imageLoaded = false;
+
+        function chooseMission() {
+            const available = missions.filter(mission => mission !== currentMission);
+            currentMission = available[Math.floor(Math.random() * available.length)];
+            targetLabel.textContent = currentMission.label;
+            predictionsList.hidden = true;
+            statusBox.className = '';
+            statusBox.textContent = model ? 'Pilih foto yang sesuai dengan misi.' : 'Memuat model pengenal gambar…';
+        }
+
+        function updateButton() {
+            checkButton.disabled = !model || !imageLoaded;
+        }
+
+        document.getElementById('new-mission').addEventListener('click', chooseMission);
+        imageInput.addEventListener('change', () => {
+            const file = imageInput.files[0];
+            imageLoaded = false;
+            predictionsList.hidden = true;
+            if (imageUrl) URL.revokeObjectURL(imageUrl);
+            if (!file) {
+                preview.style.display = 'none';
+                updateButton();
+                return;
+            }
+            if (!file.type.startsWith('image/')) {
+                statusBox.className = 'error';
+                statusBox.textContent = 'File yang dipilih harus berupa gambar.';
+                imageInput.value = '';
+                updateButton();
+                return;
+            }
+            imageUrl = URL.createObjectURL(file);
+            preview.onload = () => {
+                imageLoaded = true;
+                statusBox.className = '';
+                statusBox.textContent = model ? 'Foto siap diperiksa.' : 'Foto siap. Model AI masih dimuat…';
+                updateButton();
+            };
+            preview.onerror = () => {
+                statusBox.className = 'error';
+                statusBox.textContent = 'Gambar tidak dapat dibuka. Coba pilih file lain.';
+                updateButton();
+            };
+            preview.src = imageUrl;
+            preview.style.display = 'block';
+        });
+
+        checkButton.addEventListener('click', async () => {
+            if (!model || !imageLoaded || !currentMission) return;
+            checkButton.disabled = true;
+            statusBox.className = '';
+            statusBox.textContent = 'AI sedang membaca gambar…';
+            predictionsList.hidden = true;
+            try {
+                const predictions = await model.classify(preview, 5);
+                predictionsList.replaceChildren();
+                predictions.forEach(prediction => {
+                    const item = document.createElement('li');
+                    item.textContent = `${prediction.className} (${Math.round(prediction.probability * 100)}%)`;
+                    predictionsList.append(item);
+                });
+                predictionsList.hidden = false;
+                const matched = predictions.some(prediction => currentMission.match.test(prediction.className.toLowerCase()));
+                statusBox.className = matched ? 'success' : 'error';
+                statusBox.textContent = matched
+                    ? `Berhasil! AI mengenali objek misi: ${currentMission.label}.`
+                    : `Belum cocok dengan misi ${currentMission.label}. Coba foto lain atau ganti misi.`;
+            } catch (error) {
+                statusBox.className = 'error';
+                statusBox.textContent = `Analisis gambar gagal: ${error.message}`;
+            } finally {
+                updateButton();
+            }
+        });
+
+        chooseMission();
+        if (window.mobilenet) {
+            mobilenet.load()
+                .then(loadedModel => {
+                    model = loadedModel;
+                    statusBox.className = '';
+                    statusBox.textContent = imageLoaded ? 'Foto siap diperiksa.' : 'Model siap. Pilih foto untuk bermain.';
+                    updateButton();
+                })
+                .catch(error => {
+                    statusBox.className = 'error';
+                    statusBox.textContent = `Model AI tidak dapat dimuat: ${error.message}`;
+                });
+        } else {
+            statusBox.className = 'error';
+            statusBox.textContent = 'Library AI tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.';
+        }
+    </script>
+</body>
+</html>

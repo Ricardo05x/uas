@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pemeriksa URL — UAS Archive</title>
+    <link rel="stylesheet" href="site_nav.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 20px 50px; background: linear-gradient(145deg, #f7fbff, #eaf5ff); color: #20364b; font-family: "Segoe UI", Arial, sans-serif; }
+        main { width: min(760px, 100%); margin: 0 auto; padding: clamp(22px, 5vw, 42px); border: 1px solid #dcebf7; border-radius: 22px; background: #fff; box-shadow: 0 18px 50px rgba(49, 103, 145, .1); }
+        .eyebrow { margin: 0 0 8px; color: #2874ad; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+        h1 { margin: 0; font-size: clamp(27px, 5vw, 36px); }
+        .intro, .note { color: #6e8295; line-height: 1.65; }
+        form { display: flex; gap: 10px; margin-top: 24px; }
+        label { display: block; margin-bottom: 8px; font-weight: 700; }
+        .field { flex: 1; min-width: 0; }
+        input { width: 100%; min-height: 48px; padding: 12px; border: 1px solid #cbdceb; border-radius: 10px; font: inherit; }
+        input:focus { outline: 3px solid #d5ebff; border-color: #438fc8; }
+        button, .open-link { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; padding: 0 17px; border: 0; border-radius: 10px; background: #438fc8; color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        button:hover, .open-link:hover { background: #2874ad; }
+        .result { margin-top: 24px; padding: 22px; border: 1px solid #dcebf7; border-radius: 14px; background: #f7fbff; }
+        .result h2 { margin-top: 0; }
+        dl { display: grid; grid-template-columns: minmax(110px, .4fr) 1fr; gap: 10px; margin: 0 0 20px; }
+        dt { color: #6e8295; }
+        dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+        .note { margin-top: 24px; padding: 13px 15px; border-left: 4px solid #72b4e3; border-radius: 7px; background: #f1f8fe; font-size: 13px; }
+        .error { color: #a33b45; }
+        [hidden] { display: none !important; }
+        @media (max-width: 560px) { body { padding: 18px 12px 35px; } form { flex-direction: column; } dl { grid-template-columns: 1fr; gap: 4px; } dd { margin-bottom: 8px; } }
+    </style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links"><a class="uas-nav__home" href="index.html#beranda">Beranda</a><a href="index.html#tools">Tools</a><a href="index.html#games">Games</a></div>
+    </nav>
+    <main>
+        <p class="eyebrow">Praktikum jaringan</p>
+        <h1>Pemeriksa URL</h1>
+        <p class="intro">Periksa format alamat web dan lihat komponennya sebelum membukanya.</p>
+        <form id="url-form">
+            <div class="field"><label for="url-input">Alamat situs</label><input id="url-input" type="text" placeholder="contoh.com" autocomplete="url" required></div>
+            <button type="submit">Periksa URL</button>
+        </form>
+        <p id="url-error" class="error" role="alert" hidden></p>
+        <section id="url-result" class="result" aria-live="polite" hidden>
+            <h2>Rincian alamat</h2>
+            <dl>
+                <dt>Host</dt><dd id="url-host"></dd>
+                <dt>Protokol</dt><dd id="url-protocol"></dd>
+                <dt>Port</dt><dd id="url-port"></dd>
+                <dt>Path</dt><dd id="url-path"></dd>
+                <dt>Koneksi HTTPS</dt><dd id="url-https"></dd>
+            </dl>
+            <a id="url-open" class="open-link" target="_blank" rel="noopener noreferrer">Buka alamat di tab baru</a>
+        </section>
+        <p class="note">Pemeriksaan ini hanya memvalidasi format URL di browser. Halaman tidak menghubungi, memindai port, atau mengambil informasi server dari alamat yang dimasukkan.</p>
+    </main>
+    <script>
+        const urlForm = document.getElementById('url-form');
+        const urlInput = document.getElementById('url-input');
+        const urlError = document.getElementById('url-error');
+        const urlResult = document.getElementById('url-result');
+
+        urlForm.addEventListener('submit', event => {
+            event.preventDefault();
+            const rawValue = urlInput.value.trim();
+            const normalized = /^[a-z][a-z\d+.-]*:\/\//i.test(rawValue) ? rawValue : `https://${rawValue}`;
+
+            try {
+                const url = new URL(normalized);
+                if (!['http:', 'https:'].includes(url.protocol) || !url.hostname) {
+                    throw new Error('Gunakan alamat HTTP atau HTTPS yang memiliki nama host.');
+                }
+
+                document.getElementById('url-host').textContent = url.hostname;
+                document.getElementById('url-protocol').textContent = url.protocol.slice(0, -1).toUpperCase();
+                document.getElementById('url-port').textContent = url.port || (url.protocol === 'https:' ? '443 (standar)' : '80 (standar)');
+                document.getElementById('url-path').textContent = `${url.pathname}${url.search}${url.hash}` || '/';
+                document.getElementById('url-https').textContent = url.protocol === 'https:' ? 'Ya' : 'Tidak';
+                const openLink = document.getElementById('url-open');
+                openLink.href = url.href;
+                urlError.hidden = true;
+                urlResult.hidden = false;
+            } catch (error) {
+                urlResult.hidden = true;
+                urlError.textContent = error.message || 'Alamat URL tidak valid.';
+                urlError.hidden = false;
+            }
+        });
+    </script>
+</body>
+</html>

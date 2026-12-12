@@ -1,0 +1,14 @@
+{
+  "redirects": [
+    { "source": "/tugas1.php", "destination": "/tugas1.html", "permanent": true },
+    { "source": "/tugas3.php", "destination": "/tugas3.html", "permanent": true },
+    { "source": "/tugas4.php", "destination": "/tugas4.html", "permanent": true },
+    { "source": "/tugas5.php", "destination": "/tugas5.html", "permanent": true },
+    { "source": "/tugas11/list.php", "destination": "/tugas11/index.html", "permanent": true },
+    { "source": "/tugas11/upload.php", "destination": "/tugas11/index.html", "permanent": true },
+    { "source": "/tugas11/edit.php", "destination": "/tugas11/index.html", "permanent": true },
+    { "source": "/tugas11/delete.php", "destination": "/tugas11/index.html", "permanent": true },
+    { "source": "/tugas11/upload_process.php", "destination": "/tugas11/index.html", "permanent": true },
+    { "source": "/tugas11/edit_process.php", "destination": "/tugas11/index.html", "permanent": true }
+  ]
+}

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef6ff">
+<title>TTS Geografi Internasional 25×25</title>
+<link rel="stylesheet" href="site_nav.css">
+<style>
+:root{
+  --bg:#eef6ff;--surface:#fff;--fg:#17324d;--mut:#647b91;--ln:#d8e5f2;
+  --cell:#fff;--blk:#bcd6f2;--hl:#dfefff;--sel:#4a9cf8;
+  --bad:#dc3f4b;--ok:#16805b;--primary:#2176d2;--primary-dark:#1559a5;
+  --shadow:0 14px 40px rgba(37,95,151,.12);--s:30px;color-scheme:light
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;min-height:100vh;background:radial-gradient(circle at 100% 0%,rgba(99,172,255,.22),transparent 24rem),
+  linear-gradient(135deg,#f8fbff 0%,var(--bg) 100%);color:var(--fg);
+  font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  padding:22px;padding-top:calc(22px + env(safe-area-inset-top,0px));
+  padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))
+}
+.app-header{max-width:1380px;margin:0 auto 14px;display:grid;grid-template-columns:minmax(260px,1fr) auto;
+  gap:12px 18px;align-items:end}
+.title-wrap{display:flex;align-items:center;gap:12px}
+.title-mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#4aa3ff,#1d70c9);color:white;font-weight:800;
+  box-shadow:0 8px 18px rgba(33,118,210,.25)}
+h1{font-size:clamp(1.25rem,2.2vw,1.75rem);margin:0;letter-spacing:-.03em}
+h2{font-size:.95rem;margin:0 0 8px;color:#214762}
+#st{color:var(--mut);font-size:.88rem;margin:4px 0 0}
+#bar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+button{background:var(--primary);color:white;border:0;border-radius:10px;padding:9px 13px;
+  font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;
+  box-shadow:0 5px 14px rgba(33,118,210,.16);transition:.18s ease}
+button:hover{background:var(--primary-dark);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+#cur{grid-column:1/-1;min-height:46px;display:flex;align-items:center;
+  background:rgba(255,255,255,.82);border:1px solid var(--ln);border-radius:12px;
+  padding:10px 14px;font-size:.92rem;box-shadow:0 5px 20px rgba(60,119,177,.06)}
+.game-layout{max-width:1380px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 350px;
+  gap:14px;align-items:start}
+#gw{overflow:auto;max-width:100%;max-height:calc(100vh - 210px);min-height:420px;
+  border:1px solid var(--ln);border-radius:16px;background:var(--surface);box-shadow:var(--shadow);padding:10px}
+#g{display:grid;width:max-content}
+.c{width:var(--s);height:var(--s);position:relative;background:var(--blk)}
+.f{background:var(--cell);border:1px solid var(--ln);cursor:pointer;transition:background .12s}
+.f i{position:absolute;top:2px;left:2px;font-size:8px;font-style:normal;color:#6f8aa2}
+.f b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:750;color:#1d5487}
+.f.h{background:var(--hl)}
+.f.s{background:var(--sel);border-color:#247acb;box-shadow:inset 0 0 0 1px #247acb}
+.f.s b{color:white}
+.f.x b{color:var(--bad)}
+#cl{height:calc(100vh - 210px);min-height:420px;display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;padding:14px;background:var(--surface);border:1px solid var(--ln);
+  border-radius:16px;box-shadow:var(--shadow);overflow:auto}
+#cl>div{min-width:0}
+ol{margin:0;padding:0;list-style:none;font-size:.84rem}
+li{padding:7px;border-radius:8px;cursor:pointer;line-height:1.35;color:#405d75;border-bottom:1px solid #eff4f8}
+li b{display:inline-block;min-width:1.65em;color:var(--primary)}
+li.on{background:var(--hl);color:#17324d}
+li.d{color:var(--ok);background:#edf9f4}
+#k{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px}
+@media(max-width:900px){
+  body{padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+  .app-header{grid-template-columns:1fr}
+  #bar{justify-content:flex-start}
+  #cur{grid-column:auto}
+  .game-layout{grid-template-columns:1fr}
+  #gw{max-height:58vh;min-height:300px}
+  #cl{height:auto;min-height:220px;max-height:50vh}
+}
+@media(max-width:520px){
+  :root{--s:26px}
+  .title-mark{width:40px;height:40px;border-radius:12px}
+  #bar{display:grid;grid-template-columns:1fr 1fr}
+  button{padding:9px 8px}
+  #cl{grid-template-columns:1fr}
+  #gw{border-radius:12px}
+}
+</style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links">
+            <a class="uas-nav__home" href="index.html#beranda">Beranda</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#games">Games</a>
+        </div>
+    </nav>
+<header class="app-header">
+  <div>
+    <div class="title-wrap">
+      <div class="title-mark">TTS</div>
+      <div>
+        <h1>Teka-Teki Silang Geografi</h1>
+        <div id="st"></div>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <button id="nb">Game Baru</button>
+    <button id="cb">Periksa</button>
+    <button id="hb">Bantu 1 Huruf</button>
+    <button id="rb">Tampilkan Jawaban</button>
+  </div>
+  <div id="cur">Ketuk kotak untuk mulai.</div>
+</header>
+<main class="game-layout">
+  <div id="gw"><div id="g"></div></div>
+  <div id="cl">
+    <div><h2>Mendatar</h2><ol id="ac"></ol></div>
+    <div><h2>Menurun</h2><ol id="dn"></ol></div>
+  </div>
+</main>
+<input id="k" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+
+<script>
+// Format: KATA|Petunjuk (satu baris satu soal)
+// Tema: Geografi Internasional
+const B=`EKUATOR|Garis khayal 0° yang membagi bumi menjadi utara dan selatan
+MERIDIAN|Garis bujur yang menghubungkan kutub utara dan selatan
+LINTANG|Garis yang diukur sejajar dengan ekuator
+BUJUR|Garis yang diukur dari Greenwich
+GREENWICH|Kota di Inggris tempat meridian nol
+KOMPAS|Alat penunjuk arah mata angin
+PETA|Gambaran permukaan bumi pada bidang datar
+GLOBE|Model bumi berbentuk bola
+ATLAS|Kumpulan peta dalam satu buku
+BENUA|Daratan luas yang dikelilingi samudra
+ASIA|Benua terluas di dunia
+AFRIKA|Benua tempat Sahara berada
+EROPA|Benua dengan Prancis dan Jerman
+AMERIKA|Benua tempat Andes dan Rocky berada
+AUSTRALIA|Benua sekaligus negara di selatan Indonesia
+ANTARKTIKA|Benua es di kutub selatan
+SAMUDRA|Perairan asin terluas di bumi
+PASIFIK|Samudra terluas di dunia
+ATLANTIK|Samudra yang memisahkan Eropa dan Amerika
+HINDIA|Samudra di selatan benua Asia
+ARKTIK|Samudra di sekitar kutub utara
+AMAZON|Sungai dengan debit air terbesar di dunia
+NIL|Sungai panjang di Afrika yang melewati Mesir
+DANUBE|Sungai Eropa yang melewati banyak ibu kota
+GANGGA|Sungai suci di India
+YANGTZE|Sungai terpanjang di Tiongkok
+MEKONG|Sungai Asia Tenggara yang bermuara di Vietnam
+EVEREST|Puncak tertinggi di dunia
+HIMALAYA|Pegunungan atap dunia
+ANDES|Pegunungan terpanjang di Amerika Selatan
+ALPEN|Pegunungan di Eropa tengah
+SAHARA|Gurun panas terbesar di Afrika
+GOBI|Gurun di Mongolia dan Tiongkok
+KALAHARI|Gurun di Afrika bagian selatan
+TUNDRA|Daerah dingin tanpa pohon di dekat kutub
+SAVANA|Padang rumput luas dengan pohon jarang
+STEPA|Padang rumput luas di Eurasia
+TAIGA|Hutan jarum luas di belahan utara
+IKLIM|Rata-rata kondisi cuaca jangka panjang
+CUACA|Keadaan atmosfer pada waktu tertentu
+MUSON|Angin musiman pembawa hujan di Asia
+TROPIS|Daerah panas di sekitar ekuator
+KUTUB|Daerah paling dingin di bumi
+PENDUDUK|Orang yang tinggal di suatu wilayah
+URBANISASI|Perpindahan penduduk dari desa ke kota
+MIGRASI|Perpindahan penduduk antarwilayah
+DEMOGRAFI|Ilmu tentang kependudukan
+KOTA|Pusat permukiman padat penduduk
+IBUKOTA|Pusat pemerintahan suatu negara
+TOKYO|Ibu kota Jepang
+PARIS|Ibu kota Prancis
+LONDON|Ibu kota Inggris
+BERLIN|Ibu kota Jerman
+ROMA|Ibu kota Italia
+MADRID|Ibu kota Spanyol
+MOSKOW|Ibu kota Rusia
+BEIJING|Ibu kota Tiongkok
+SEOUL|Ibu kota Korea Selatan
+CANBERRA|Ibu kota Australia
+OTTAWA|Ibu kota Kanada
+BRASILIA|Ibu kota Brasil
+KAIRO|Ibu kota Mesir
+NAIROBI|Ibu kota Kenya
+BANGKOK|Ibu kota Thailand
+MANILA|Ibu kota Filipina
+HANOI|Ibu kota Vietnam
+WASHINGTON|Ibu kota Amerika Serikat
+JEPANG|Negeri Matahari Terbit
+INDIA|Negara berpenduduk sangat padat di Asia Selatan
+KANADA|Negara terluas kedua di dunia
+RUSIA|Negara terluas di dunia
+BRASIL|Negara terbesar di Amerika Selatan
+MESIR|Negeri piramida di tepi sungai Nil
+NORWEGIA|Negeri fjord di Eropa utara
+ISLANDIA|Negeri es dan api di Atlantik utara
+SWISS|Negara pegunungan Alpen di Eropa
+GREENLAND|Pulau terbesar di dunia
+MADAGASKAR|Pulau besar di lepas pantai Afrika timur
+NUSANTARA|Sebutan untuk kepulauan Indonesia
+ATOL|Pulau karang berbentuk cincin
+SELAT|Perairan sempit penghubung dua laut
+TELUK|Laut yang menjorok ke daratan
+TANJUNG|Daratan yang menjorok ke laut
+DELTA|Endapan berbentuk kipas di muara sungai
+PULAU|Daratan yang dikelilingi air
+BENDERA|Lambang kain suatu negara`
+  .split("\n")
+  .map(l=>l.split("|").map(s=>s.trim()))
+  .filter(p=>p.length===2&&/^[A-Z]+$/.test(p[0]));
+
+const N=25,$=id=>document.getElementById(id);
+let W,L,U,E,Nb,act,dir=0,cur={r:0,c:0},chk=false;
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// d=0 mendatar, d=1 menurun. Mengembalikan jumlah persilangan (0 = tidak valid)
+function can(g,w,r,c,d){
+  const dr=d,dc=1-d,n=w.length,er=r+dr*n,ec=c+dc*n;
+  if(r<0||c<0||er>N||ec>N)return 0;
+  const empty=(a,b)=>a<0||b<0||a>=N||b>=N||!g[a][b];
+  if(!empty(r-dr,c-dc)||!empty(er,ec))return 0;
+  let x=0;
+  for(let i=0;i<n;i++){
+    const a=r+dr*i,b=c+dc*i,k=g[a][b];
+    if(k){
+      if(k.ch!==w[i]||(d?k.v:k.h))return 0;
+      x++;
+    }else if(!empty(a+dc,b+dr)||!empty(a-dc,b-dr))return 0;
+  }
+  return x;
+}
+
+function put(g,w,r,c,d){
+  for(let i=0;i<w.length;i++){
+    const a=r+d*i,b=c+(1-d)*i;
+    const k=g[a][b]||(g[a][b]={ch:w[i]});
+    if(d)k.v=1;else k.h=1;
+  }
+}
+
+function gen(){
+  let best=null;
+  for(let t=0;t<15;t++){
+    const g=Array.from({length:N},()=>Array(N).fill(null)),ws=[];
+    const pool=shuffle(B.slice());
+    const f=pool.find(p=>p[0].length>=7)||pool[0];
+    const c0=(N-f[0].length)>>1;
+    put(g,f[0],12,c0,0);
+    ws.push({w:f[0],cl:f[1],r:12,c:c0,d:0});
+    const used=new Set([f[0]]);
+    for(let p=0;p<3;p++)for(const [w,cl] of pool){
+      if(used.has(w))continue;
+      const cs=[];
+      for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+        const k=g[r][c];if(!k)continue;
+        for(let i=0;i<w.length;i++){
+          if(w[i]!==k.ch)continue;
+          if(k.h&&!k.v&&can(g,w,r-i,c,1))cs.push([r-i,c,1]);
+          if(k.v&&!k.h&&can(g,w,r,c-i,0))cs.push([r,c-i,0]);
+        }
+      }
+      if(cs.length){
+        const [r,c,d]=cs[Math.random()*cs.length|0];
+        put(g,w,r,c,d);ws.push({w,cl,r,c,d});used.add(w);
+      }
+    }
+    if(!best||ws.length>best.length)best=ws;
+  }
+  return best;
+}
+
+function build(){
+  W=gen().sort((a,b)=>a.r-b.r||a.c-b.c);
+  L=Array.from({length:N},()=>Array(N).fill(""));
+  U=L.map(r=>r.slice());
+  Nb=L.map(r=>r.slice());
+  for(const w of W)w.cells=[...w.w].map((ch,i)=>{
+    const r=w.r+w.d*i,c=w.c+(1-w.d)*i;L[r][c]=ch;return[r,c];
+  });
+  let n=0;
+  for(const w of W){if(!Nb[w.r][w.c])Nb[w.r][w.c]=++n;w.n=Nb[w.r][w.c]}
+
+  const g=$("g");g.innerHTML="";
+  g.style.gridTemplateColumns=`repeat(${N},var(--s))`;
+  E=[];
+  for(let r=0;r<N;r++){
+    E.push([]);
+    for(let c=0;c<N;c++){
+      const d=document.createElement("div");d.className="c";
+      if(L[r][c]){
+        d.className="c f";
+        d.innerHTML=`<i>${Nb[r][c]||""}</i><b></b>`;
+        d.onclick=()=>sel(r,c,1);
+      }
+      g.appendChild(d);E[r].push(d);
+    }
+  }
+  for(const [id,dd] of [["ac",0],["dn",1]]){
+    const ol=$(id);ol.innerHTML="";
+    for(const w of W.filter(x=>x.d===dd)){
+      const li=document.createElement("li"),b=document.createElement("b");
+      b.textContent=w.n+".";
+      li.append(b,` ${w.cl} (${w.w.length})`);
+      li.onclick=()=>{dir=w.d;sel(w.r,w.c,0)};
+      w.li=li;ol.appendChild(li);
+    }
+  }
+  dir=0;chk=false;
+  sel(W[0].r,W[0].c,0,1);
+}
+function sel(r,c,toggle,nofocus){
+  const ws=W.filter(w=>w.cells.some(x=>x[0]===r&&x[1]===c));
+  if(!ws.length)return;
+  if(toggle&&cur.r===r&&cur.c===c&&ws.length>1)dir=1-dir;
+  act=ws.find(w=>w.d===dir)||ws[0];
+  dir=act.d;cur={r,c};
+  draw();
+  if(!nofocus)$("k").focus({preventScroll:true});
+}
+
+function draw(){
+  let ok=0,tot=0;
+  const hl=new Set(act.cells.map(x=>x[0]*N+x[1]));
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!L[r][c])continue;
+    tot++;
+    const e=E[r][c];
+    if(U[r][c]===L[r][c])ok++;
+    e.querySelector("b").textContent=U[r][c];
+    e.classList.toggle("h",hl.has(r*N+c));
+    e.classList.toggle("s",cur.r===r&&cur.c===c);
+    e.classList.toggle("x",chk&&!!U[r][c]&&U[r][c]!==L[r][c]);
+  }
+  for(const w of W){
+    w.li.classList.toggle("on",w===act);
+    w.li.classList.toggle("d",w.cells.every(x=>U[x[0]][x[1]]===L[x[0]][x[1]]));
+  }
+  E[cur.r][cur.c].scrollIntoView({block:"nearest",inline:"nearest"});
+  $("cur").textContent=`${act.n} ${act.d?"Menurun":"Mendatar"}: ${act.cl} (${act.w.length} huruf)`;
+  $("st").textContent=ok===tot?"Selamat, teka-teki selesai! 🎉":`${W.length} soal · ${ok}/${tot} kotak benar`;
+}
+
+function typ(ch){
+  U[cur.r][cur.c]=ch;
+  const i=act.cells.findIndex(x=>x[0]===cur.r&&x[1]===cur.c);
+  if(i<act.cells.length-1){const n=act.cells[i+1];cur={r:n[0],c:n[1]}}
+  draw();
+}
+
+function mv(dr,dc){
+  let r=cur.r+dr,c=cur.c+dc;
+  while(r>=0&&c>=0&&r<N&&c<N){
+    if(L[r][c]){dir=dr?1:0;sel(r,c,0);return}
+    r+=dr;c+=dc;
+  }
+}
+
+const k=$("k");
+k.addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return; // jangan blokir Ctrl+R, Ctrl+C, dll.
+  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];
+  if(m){e.preventDefault();mv(...m)}
+  else if(e.key==="Backspace"){
+    e.preventDefault();
+    if(U[cur.r][cur.c]){U[cur.r][cur.c]="";draw()}
+    else{
+      const i=act.cells.findIndex(x=>x[0]===cur.r&&x[1]===cur.c);
+      if(i>0){const n=act.cells[i-1];cur={r:n[0],c:n[1]};U[cur.r][cur.c]="";draw()}
+    }
+  }
+  else if(e.key==="Tab"||e.key===" "){e.preventDefault();sel(cur.r,cur.c,1)}
+  else if(/^[a-zA-Z]$/.test(e.key)){e.preventDefault();typ(e.key.toUpperCase())}
+});
+// keyboard HP (e.key = "Unidentified")
+k.addEventListener("input",()=>{
+  const v=k.value.replace(/[^a-zA-Z]/g,"");
+  k.value="";
+  if(v)typ(v.slice(-1).toUpperCase());
+});
+
+$("nb").onclick=build;
+$("cb").onclick=()=>{chk=!chk;draw()};
+$("hb").onclick=()=>{U[cur.r][cur.c]=L[cur.r][cur.c];draw()};
+$("rb").onclick=()=>{U=L.map(r=>r.slice());draw()};
+build();
+</script>
+</body>
+</html>

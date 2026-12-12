@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tetris Klasik — Gundam Edition</title>
+    <style>
+        /* ==================== RESET & TEMA PUTIH / BIRU MUDA ==================== */
+        :root {
+            --bg-main: #f2f8ff;
+            --bg-panel: #ffffff;
+            --bg-board: #f4faff;
+            --border-color: #d7e8f7;
+            --frame-dark: #b7d5ee;
+            --gundam-blue: #4398d1;
+            --gundam-blue-hover: #287db8;
+            --gundam-red: #dc6472;
+            --gundam-yellow: #e6ad48;
+            --text-primary: #19334a;
+            --text-secondary: #688198;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background:
+                radial-gradient(ellipse at 18% 12%, rgba(201, 231, 255, 0.62), transparent 34%),
+                radial-gradient(ellipse at 88% 84%, rgba(220, 241, 255, 0.72), transparent 32%),
+                var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 12px;
+            overflow-x: hidden;
+        }
+
+        /* ==================== HEADER ==================== */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(100deg, #70b8e8 0%, #368ac7 65%, #8bc9ed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            filter: drop-shadow(0 3px 8px rgba(67, 152, 209, 0.14));
+        }
+
+        /* ==================== TATA LETAK UTAMA GAME ==================== */
+        .game-wrapper {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: center;
+            gap: 16px;
+            width: 100%;
+            max-width: 456px;
+            padding: 14px;
+            border: 1px solid rgba(183, 213, 238, 0.8);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.72);
+            box-shadow: 0 18px 48px rgba(70, 126, 166, 0.12);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Kontainer Papan Utama */
+        .board-container {
+            position: relative;
+            background-color: var(--bg-board);
+            border: 2px solid var(--frame-dark);
+            border-radius: 14px;
+            padding: 5px;
+            box-shadow: 0 8px 22px rgba(63, 130, 180, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+            flex-shrink: 0;
+        }
+
+        canvas#tetrisCanvas {
+            display: block;
+            border-radius: 8px;
+            background-color: var(--bg-board);
+        }
+
+        /* Overlay Layar Mulai / Pause / Game Over */
+        .overlay {
+            position: absolute;
+            inset: 4px;
+            background: rgba(240, 249, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+            color: var(--text-primary);
+            transition: opacity 0.2s ease;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: 1.45rem;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            color: #287db8;
+        }
+
+        .overlay p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 18px;
+            line-height: 1.45;
+        }
+
+        .overlay .final-score {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #cf9132;
+            margin-bottom: 16px;
+        }
+
+        /* ==================== PANEL INFORMASI SAMPING ==================== */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            width: 156px;
+            flex: 1;
+        }
+
+        .info-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 13px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(70, 126, 166, 0.07);
+        }
+
+        .info-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .info-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+        }
+
+        .info-value.highlight {
+            color: var(--gundam-blue);
+        }
+
+        canvas#nextCanvas {
+            display: block;
+            margin: 0 auto;
+            background-color: var(--bg-board);
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Tombol Aksi Panel */
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        button.btn {
+            border: none;
+            border-radius: 9px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button.btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        button.btn-primary {
+            background-color: var(--gundam-blue);
+            color: #ffffff;
+            box-shadow: 0 5px 13px rgba(67, 152, 209, 0.25);
+        }
+
+        button.btn-primary:hover:not(:disabled) {
+            background-color: var(--gundam-blue-hover);
+            transform: translateY(-1px);
+        }
+
+        button.btn-primary:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button.btn-secondary {
+            background-color: var(--bg-panel);
+            color: var(--gundam-blue);
+            border: 1.5px solid var(--gundam-blue);
+        }
+
+        button.btn-secondary:hover:not(:disabled) {
+            background-color: #f0f8ff;
+        }
+
+        button.btn-danger {
+            background-color: rgba(220, 100, 114, 0.1);
+            color: var(--gundam-red);
+            border: 1.5px solid rgba(220, 100, 114, 0.35);
+        }
+
+        button.btn-danger:hover:not(:disabled) {
+            background-color: rgba(220, 100, 114, 0.18);
+        }
+
+        /* Panduan Keyboard Ringkas (Desktop) */
+        .controls-hint {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .controls-hint strong {
+            color: var(--text-primary);
+        }
+
+        /* ==================== KONTROL LAYAR SENTUH (MOBILE / TABLET) ==================== */
+        .touch-controls {
+            margin-top: 14px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 438px;
+        }
+
+        .touch-btn {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 10px;
+            padding: 12px 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            box-shadow: 0 3px 9px rgba(70, 126, 166, 0.1);
+            transition: background-color 0.1s, transform 0.08s;
+        }
+
+        .touch-btn:active {
+            background-color: #e6f4ff;
+            border-color: var(--gundam-blue);
+            transform: scale(0.96);
+        }
+
+        .touch-btn span.icon {
+            font-size: 1.15rem;
+            line-height: 1;
+            color: var(--gundam-blue);
+        }
+
+        .touch-btn span.label {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .touch-btn.hard-drop {
+            grid-column: span 4;
+            padding: 11px;
+            background-color: #eaf6ff;
+            border-color: #b7d8f0;
+            color: var(--gundam-blue);
+            flex-direction: row;
+            gap: 8px;
+        }
+
+        .touch-btn.hard-drop:active {
+            background-color: #d9efff;
+        }
+
+        /* ==================== RESPONSIVE ADJUSTMENTS ==================== */
+        @media (max-width: 560px) {
+            header h1 {
+                font-size: 1.3rem;
+            }
+
+            .game-wrapper {
+                gap: 10px;
+                max-width: 370px;
+                padding: 10px;
+                border-radius: 16px;
+            }
+
+            .side-panel {
+                width: 116px;
+                gap: 8px;
+            }
+
+            .info-card {
+                padding: 8px 6px;
+            }
+
+            .info-value {
+                font-size: 1.1rem;
+            }
+
+            .controls-hint {
+                display: none;
+            }
+
+            button.btn {
+                padding: 8px 10px;
+                font-size: 0.75rem;
+            }
+
+            .touch-controls {
+                max-width: 370px;
+            }
+        }
+
+        @media (max-width: 370px) {
+            .game-wrapper {
+                gap: 7px;
+                padding: 7px;
+            }
+
+            .side-panel {
+                width: 104px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>TETRIS KLASIK</h1>
+    </header>
+
+    <main class="game-wrapper">
+        <!-- Papan Permainan Utama -->
+        <div class="board-container">
+            <canvas id="tetrisCanvas" width="260" height="520"></canvas>
+
+            <!-- Overlay Status Permainan -->
+            <div id="gameOverlay" class="overlay">
+                <h2 id="overlayTitle">SIAP BERMAIN?</h2>
+                <p id="overlayMessage">Susun balok hingga penuh satu baris mendatar untuk mencetak skor.</p>
+                <div id="overlayScore" class="final-score" style="display: none;">Skor Akhir: 0</div>
+                <button id="overlayStartBtn" class="btn btn-primary">Mulai Permainan</button>
+            </div>
+        </div>
+
+        <!-- Panel Informasi & Kontrol Samping -->
+        <aside class="side-panel">
+            <div class="info-card">
+                <div class="info-label">Berikutnya</div>
+                <canvas id="nextCanvas" width="96" height="96"></canvas>
+            </div>
+
+            <div class="info-card">
+                <div class="info-label">Skor</div>
+                <div id="scoreDisplay" class="info-value highlight">0</div>
+            </div>
+
+            <div class="info-card">
+                <div class="info-label">Level</div>
+                <div id="levelDisplay" class="info-value">1</div>
+            </div>
+
+            <div class="info-card">
+                <div class="info-label">Baris</div>
+                <div id="linesDisplay" class="info-value">0</div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="pauseBtn" class="btn btn-secondary" disabled>Jeda (P)</button>
+                <button id="restartBtn" class="btn btn-danger">Ulangi</button>
+            </div>
+
+            <div class="controls-hint">
+                <div><strong>&larr; / &rarr;</strong> : Geser</div>
+                <div><strong>&uarr;</strong> : Putar Bidak</div>
+                <div><strong>&darr;</strong> : Turun Cepat</div>
+                <div><strong>Spasi</strong> : Jatuhkan</div>
+                <div><strong>P</strong> : Jeda / Lanjut</div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Kontrol Layar Sentuh untuk Ponsel / Tablet / Klik -->
+    <section class="touch-controls" aria-label="Kontrol Permainan">
+        <button class="touch-btn" id="btnLeft" type="button">
+            <span class="icon">&#9664;</span>
+            <span class="label">Kiri</span>
+        </button>
+        <button class="touch-btn" id="btnRotate" type="button">
+            <span class="icon">&#8635;</span>
+            <span class="label">Putar</span>
+        </button>
+        <button class="touch-btn" id="btnDown" type="button">
+            <span class="icon">&#9660;</span>
+            <span class="label">Turun</span>
+        </button>
+        <button class="touch-btn" id="btnRight" type="button">
+            <span class="icon">&#9654;</span>
+            <span class="label">Kanan</span>
+        </button>
+        <button class="touch-btn hard-drop" id="btnHardDrop" type="button">
+            <span class="icon">&#11015;</span>
+            <span>Jatuhkan Langsung (Spasi)</span>
+        </button>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * LOGIKA GAME TETRIS KLASIK (VANILLA JAVASCRIPT + HTML5 CANVAS)
+         * ============================================================================
+         */
+
+        // --- KONSTANTA PAPAN & UKURAN ---
+        const COLS = 10;
+        const ROWS = 20;
+        let BLOCK_SIZE = 26; // Menyesuaikan otomatis di layar kecil
+
+        const canvas = document.getElementById('tetrisCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const nextCanvas = document.getElementById('nextCanvas');
+        const nextCtx = nextCanvas.getContext('2d');
+
+        // Elemen UI
+        const scoreEl = document.getElementById('scoreDisplay');
+        const levelEl = document.getElementById('levelDisplay');
+        const linesEl = document.getElementById('linesDisplay');
+        const overlay = document.getElementById('gameOverlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayMessage = document.getElementById('overlayMessage');
+        const overlayScore = document.getElementById('overlayScore');
+        const overlayStartBtn = document.getElementById('overlayStartBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // Warna balok tetap beragam agar tiap bentuk mudah dibedakan.
+        const COLORS = {
+            I: '#50b9dc',
+            O: '#e9b64d',
+            T: '#548edb',
+            S: '#66b99a',
+            Z: '#e57983',
+            J: '#829bb0',
+            L: '#b7d8ee'
+        };
+
+        // Matriks Bentuk 7 Tetromino Klasik
+        const SHAPES = {
+            I: [
+                [0, 0, 0, 0],
+                [1, 1, 1, 1],
+                [0, 0, 0, 0],
+                [0, 0, 0, 0]
+            ],
+            O: [
+                [1, 1],
+                [1, 1]
+            ],
+            T: [
+                [0, 1, 0],
+                [1, 1, 1],
+                [0, 0, 0]
+            ],
+            S: [
+                [0, 1, 1],
+                [1, 1, 0],
+                [0, 0, 0]
+            ],
+            Z: [
+                [1, 1, 0],
+                [0, 1, 1],
+                [0, 0, 0]
+            ],
+            J: [
+                [1, 0, 0],
+                [1, 1, 1],
+                [0, 0, 0]
+            ],
+            L: [
+                [0, 0, 1],
+                [1, 1, 1],
+                [0, 0, 0]
+            ]
+        };
+
+        const PIECE_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+
+        // --- VARIABEL STATUS PERMAINAN ---
+        let board = [];
+        let currentPiece = null;
+        let nextPiece = null;
+        let pieceBag = [];
+
+        let score = 0;
+        let lines = 0;
+        let level = 1;
+
+        let isGameRunning = false;
+        let isPaused = false;
+        let isGameOver = false;
+
+        let dropCounter = 0;
+        let dropInterval = 1000; // milidetik
+        let lastTime = 0;
+        let animationFrameId = null;
+
+        // Efek animasi garis terhapus (flash effect)
+        let clearingRows = [];
+        let clearEffectTimer = 0;
+
+        // --- PENYESUAIAN UKURAN CANVAS RESPONSIF ---
+        function resizeCanvas() {
+            const isSmallScreen = window.innerWidth <= 560;
+            BLOCK_SIZE = isSmallScreen ? 21 : 26;
+            canvas.width = COLS * BLOCK_SIZE;
+            canvas.height = ROWS * BLOCK_SIZE;
+
+            if (isGameRunning || isGameOver) {
+                draw();
+            } else {
+                drawEmptyGrid();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- FUNGSI PEMBANTU PAPAN & RANDOMIZER (7-BAG SYSTEM) ---
+        function createEmptyBoard() {
+            return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        }
+
+        function getNextTypeFromBag() {
+            if (pieceBag.length === 0) {
+                pieceBag = [...PIECE_TYPES];
+                // Acak Fisher-Yates
+                for (let i = pieceBag.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pieceBag[i], pieceBag[j]] = [pieceBag[j], pieceBag[i]];
+                }
+            }
+            return pieceBag.pop();
+        }
+
+        function createPiece(type) {
+            const matrix = SHAPES[type].map(row => [...row]);
+            return {
+                type: type,
+                matrix: matrix,
+                color: COLORS[type],
+                x: Math.floor(COLS / 2) - Math.ceil(matrix[0].length / 2),
+                y: type === 'I' ? -1 : 0
+            };
+        }
+
+        // --- DETEKSI TABRAKAN (COLLISION DETECTION) ---
+        function isValidMove(matrix, offsetX, offsetY) {
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[r].length; c++) {
+                    if (!matrix[r][c]) continue;
+
+                    const newX = offsetX + c;
+                    const newY = offsetY + r;
+
+                    // Cek batas dinding kiri, kanan, dan lantai
+                    if (newX < 0 || newX >= COLS || newY >= ROWS) {
+                        return false;
+                    }
+
+                    // Cek tabrakan dengan balok yang sudah terkunci di papan
+                    if (newY >= 0 && board[newY][newX] !== 0) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // --- ROTASI MATRIKS & WALL-KICK SEDERHANA ---
+        function rotateMatrix(matrix) {
+            const N = matrix.length;
+            const rotated = Array.from({ length: N }, () => Array(N).fill(0));
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
+                    rotated[c][N - 1 - r] = matrix[r][c];
+                }
+            }
+            return rotated;
+        }
+
+        function rotateCurrentPiece() {
+            if (!isGameRunning || isPaused || clearingRows.length > 0) return;
+            if (currentPiece.type === 'O') return; // Kotak O tidak perlu diputar
+
+            const rotated = rotateMatrix(currentPiece.matrix);
+            const kicks = [
+                { x: 0, y: 0 },
+                { x: -1, y: 0 },
+                { x: 1, y: 0 },
+                { x: -2, y: 0 },
+                { x: 2, y: 0 },
+                { x: 0, y: -1 }
+            ];
+
+            for (const kick of kicks) {
+                if (isValidMove(rotated, currentPiece.x + kick.x, currentPiece.y + kick.y)) {
+                    currentPiece.matrix = rotated;
+                    currentPiece.x += kick.x;
+                    currentPiece.y += kick.y;
+                    draw();
+                    return;
+                }
+            }
+        }
+
+        // --- GERAKAN BIDAK ---
+        function moveHorizontal(dir) {
+            if (!isGameRunning || isPaused || clearingRows.length > 0) return;
+            if (isValidMove(currentPiece.matrix, currentPiece.x + dir, currentPiece.y)) {
+                currentPiece.x += dir;
+                draw();
+            }
+        }
+
+        function softDrop() {
+            if (!isGameRunning || isPaused || clearingRows.length > 0) return;
+            if (isValidMove(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+                currentPiece.y++;
+                score += 1; // Bonus 1 poin tiap turun manual
+                updateStatsUI();
+                dropCounter = 0;
+                draw();
+            } else {
+                lockPiece();
+            }
+        }
+
+        function hardDrop() {
+            if (!isGameRunning || isPaused || clearingRows.length > 0) return;
+            let cellsDropped = 0;
+            while (isValidMove(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+                currentPiece.y++;
+                cellsDropped++;
+            }
+            score += cellsDropped * 2; // Bonus 2 poin per sel jatuh langsung
+            updateStatsUI();
+            lockPiece();
+            draw();
+        }
+
+        // Menghitung posisi Y bayangan (Ghost Piece)
+        function getGhostY() {
+            let ghostY = currentPiece.y;
+            while (isValidMove(currentPiece.matrix, currentPiece.x, ghostY + 1)) {
+                ghostY++;
+            }
+            return ghostY;
+        }
+
+        // --- MENGUNCI BIDAK & CEK BARIS PENUH ---
+        function lockPiece() {
+            for (let r = 0; r < currentPiece.matrix.length; r++) {
+                for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+                    if (!currentPiece.matrix[r][c]) continue;
+                    const boardY = currentPiece.y + r;
+                    const boardX = currentPiece.x + c;
+
+                    // Jika terkunci di atas batas papan -> Game Over
+                    if (boardY < 0) {
+                        triggerGameOver();
+                        return;
+                    }
+                    board[boardY][boardX] = currentPiece.color;
+                }
+            }
+
+            checkFullLines();
+        }
+
+        function checkFullLines() {
+            const fullRows = [];
+            for (let r = 0; r < ROWS; r++) {
+                if (board[r].every(cell => cell !== 0)) {
+                    fullRows.push(r);
+                }
+            }
+
+            if (fullRows.length > 0) {
+                clearingRows = fullRows;
+                clearEffectTimer = 180; // durasi efek 180ms
+            } else {
+                spawnNextPiece();
+            }
+        }
+
+        function completeLineClear() {
+            const count = clearingRows.length;
+            // Hapus baris penuh dari bawah ke atas
+            clearingRows.sort((a, b) => b - a).forEach(rowIndex => {
+                board.splice(rowIndex, 1);
+            });
+            // Tambahkan baris kosong baru di bagian atas
+            for (let i = 0; i < count; i++) {
+                board.unshift(Array(COLS).fill(0));
+            }
+
+            // Sistem skor klasik Nintendo Tetris
+            const linePoints = [0, 100, 300, 500, 800];
+            score += linePoints[count] * level;
+            lines += count;
+
+            // Naik level setiap 10 baris
+            const newLevel = Math.floor(lines / 10) + 1;
+            if (newLevel > level) {
+                level = newLevel;
+                dropInterval = Math.max(100, 1000 - (level - 1) * 85);
+            }
+
+            clearingRows = [];
+            updateStatsUI();
+            spawnNextPiece();
+        }
+
+        function spawnNextPiece() {
+            currentPiece = nextPiece || createPiece(getNextTypeFromBag());
+            nextPiece = createPiece(getNextTypeFromBag());
+            drawNextPiece();
+
+            // Jika bidak baru langsung bertabrakan saat muncul -> Game Over
+            if (!isValidMove(currentPiece.matrix, currentPiece.x, currentPiece.y)) {
+                triggerGameOver();
+            }
+        }
+
+        // --- RENDERING CANVAS ---
+        function drawBlock(context, x, y, size, color, isGhost = false) {
+            const px = x * size;
+            const py = y * size;
+            const padding = 1;
+
+            if (isGhost) {
+                context.save();
+                context.strokeStyle = color;
+                context.globalAlpha = 0.42;
+                context.lineWidth = 1.5;
+                context.strokeRect(px + 2, py + 2, size - 4, size - 4);
+                context.fillStyle = color;
+                context.globalAlpha = 0.12;
+                context.fillRect(px + 2, py + 2, size - 4, size - 4);
+                context.restore();
+                return;
+            }
+
+            // Isi balok utama
+            context.fillStyle = color;
+            context.fillRect(px + padding, py + padding, size - padding * 2, size - padding * 2);
+            context.strokeStyle = 'rgba(25, 77, 116, 0.2)';
+            context.lineWidth = 1;
+            context.strokeRect(px + padding + 0.5, py + padding + 0.5, size - padding * 2 - 1, size - padding * 2 - 1);
+
+            // Efek kilau bevel atas & kiri
+            context.fillStyle = 'rgba(255, 255, 255, 0.32)';
+            context.fillRect(px + padding, py + padding, size - padding * 2, 3);
+            context.fillRect(px + padding, py + padding, 3, size - padding * 2);
+
+            // Bayangan bevel bawah & kanan
+            context.fillStyle = 'rgba(15, 23, 42, 0.32)';
+            context.fillRect(px + padding, py + size - padding - 3, size - padding * 2, 3);
+            context.fillRect(px + size - padding - 3, py + padding, 3, size - padding * 2);
+        }
+
+        function drawEmptyGrid() {
+            ctx.fillStyle = '#f4faff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Garis grid halus
+            ctx.strokeStyle = 'rgba(115, 166, 204, 0.19)';
+            ctx.lineWidth = 1;
+            for (let c = 1; c < COLS; c++) {
+                ctx.beginPath();
+                ctx.moveTo(c * BLOCK_SIZE, 0);
+                ctx.lineTo(c * BLOCK_SIZE, canvas.height);
+                ctx.stroke();
+            }
+            for (let r = 1; r < ROWS; r++) {
+                ctx.beginPath();
+                ctx.moveTo(0, r * BLOCK_SIZE);
+                ctx.lineTo(canvas.width, r * BLOCK_SIZE);
+                ctx.stroke();
+            }
+        }
+
+        function draw() {
+            drawEmptyGrid();
+
+            // 1. Gambar balok yang sudah terkunci di papan
+            for (let r = 0; r < ROWS; r++) {
+                if (clearingRows.includes(r)) {
+                    ctx.fillStyle = '#c9e8fb';
+                    ctx.fillRect(0, r * BLOCK_SIZE, canvas.width, BLOCK_SIZE);
+                    continue;
+                }
+
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c] !== 0) {
+                        drawBlock(ctx, c, r, BLOCK_SIZE, board[r][c]);
+                    }
+                }
+            }
+
+            if (!currentPiece || clearingRows.length > 0) return;
+
+            // 2. Gambar Ghost Piece (bayangan posisi jatuh)
+            const ghostY = getGhostY();
+            for (let r = 0; r < currentPiece.matrix.length; r++) {
+                for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+                    if (currentPiece.matrix[r][c]) {
+                        const drawY = ghostY + r;
+                        if (drawY >= 0) {
+                            drawBlock(ctx, currentPiece.x + c, drawY, BLOCK_SIZE, currentPiece.color, true);
+                        }
+                    }
+                }
+            }
+
+            // 3. Gambar Bidak Aktif
+            for (let r = 0; r < currentPiece.matrix.length; r++) {
+                for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+                    if (currentPiece.matrix[r][c]) {
+                        const drawY = currentPiece.y + r;
+                        if (drawY >= 0) {
+                            drawBlock(ctx, currentPiece.x + c, drawY, BLOCK_SIZE, currentPiece.color);
+                        }
+                    }
+                }
+            }
+        }
+
+        function drawNextPiece() {
+            nextCtx.fillStyle = '#f4faff';
+            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+            if (!nextPiece) return;
+
+            const previewSize = 20;
+            const matrix = nextPiece.matrix;
+
+            // Hitung bounding box aktif agar bidak selalu pas di tengah preview
+            let minR = matrix.length, maxR = 0, minC = matrix[0].length, maxC = 0;
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[r].length; c++) {
+                    if (matrix[r][c]) {
+                        minR = Math.min(minR, r);
+                        maxR = Math.max(maxR, r);
+                        minC = Math.min(minC, c);
+                        maxC = Math.max(maxC, c);
+                    }
+                }
+            }
+
+            const pieceWidth = (maxC - minC + 1) * previewSize;
+            const pieceHeight = (maxR - minR + 1) * previewSize;
+            const offsetX = (nextCanvas.width - pieceWidth) / 2 - minC * previewSize;
+            const offsetY = (nextCanvas.height - pieceHeight) / 2 - minR * previewSize;
+
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[r].length; c++) {
+                    if (matrix[r][c]) {
+                        const x = offsetX / previewSize + c;
+                        const y = offsetY / previewSize + r;
+                        drawBlock(nextCtx, x, y, previewSize, nextPiece.color);
+                    }
+                }
+            }
+        }
+
+        function updateStatsUI() {
+            scoreEl.textContent = score.toLocaleString('id-ID');
+            levelEl.textContent = level;
+            linesEl.textContent = lines;
+        }
+
+        // --- GAME LOOP UTAMA ---
+        function update(time = 0) {
+            if (!isGameRunning || isPaused) return;
+
+            const deltaTime = time - lastTime;
+            lastTime = time;
+
+            // Tangani animasi garis menghilang
+            if (clearingRows.length > 0) {
+                clearEffectTimer -= deltaTime;
+                draw();
+                if (clearEffectTimer <= 0) {
+                    completeLineClear();
+                }
+                animationFrameId = requestAnimationFrame(update);
+                return;
+            }
+
+            dropCounter += deltaTime;
+            if (dropCounter > dropInterval) {
+                if (isValidMove(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
+                    currentPiece.y++;
+                } else {
+                    lockPiece();
+                }
+                dropCounter = 0;
+            }
+
+            draw();
+            animationFrameId = requestAnimationFrame(update);
+        }
+
+        // --- KONTROL STATUS PERMAINAN (MULAI, JEDA, ULANGI, GAME OVER) ---
+        function startGame() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+
+            board = createEmptyBoard();
+            pieceBag = [];
+            score = 0;
+            lines = 0;
+            level = 1;
+            dropInterval = 1000;
+            dropCounter = 0;
+            clearingRows = [];
+
+            isGameRunning = true;
+            isPaused = false;
+            isGameOver = false;
+
+            updateStatsUI();
+            overlay.classList.add('hidden');
+            pauseBtn.disabled = false;
+            pauseBtn.textContent = 'Jeda (P)';
+
+            nextPiece = createPiece(getNextTypeFromBag());
+            spawnNextPiece();
+
+            lastTime = performance.now();
+            draw();
+            animationFrameId = requestAnimationFrame(update);
+        }
+
+        function togglePause() {
+            if (!isGameRunning || isGameOver) return;
+
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseBtn.textContent = 'Lanjut (P)';
+                overlayTitle.textContent = 'PERMAINAN DIJEDA';
+                overlayMessage.textContent = 'Tekan tombol di bawah atau huruf P untuk melanjutkan.';
+                overlayScore.style.display = 'none';
+                overlayStartBtn.textContent = 'Lanjutkan';
+                overlay.classList.remove('hidden');
+            } else {
+                pauseBtn.textContent = 'Jeda (P)';
+                overlay.classList.add('hidden');
+                lastTime = performance.now();
+                animationFrameId = requestAnimationFrame(update);
+            }
+        }
+
+        function triggerGameOver() {
+            isGameRunning = false;
+            isGameOver = true;
+            pauseBtn.disabled = true;
+
+            overlayTitle.textContent = 'PERMAINAN SELESAI';
+            overlayMessage.textContent = 'Tumpukan balok telah mencapai puncak papan!';
+            overlayScore.textContent = `Skor Akhir: ${score.toLocaleString('id-ID')}`;
+            overlayScore.style.display = 'block';
+            overlayStartBtn.textContent = 'Main Lagi';
+            overlay.classList.remove('hidden');
+        }
+
+        // --- EVENT LISTENERS (TOMBOL UI, KEYBOARD, LAYAR SENTUH) ---
+        overlayStartBtn.addEventListener('click', () => {
+            if (isPaused) {
+                togglePause();
+            } else {
+                startGame();
+            }
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+        restartBtn.addEventListener('click', startGame);
+
+        // Kontrol Keyboard
+        document.addEventListener('keydown', (e) => {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            if (e.code === 'KeyP') {
+                togglePause();
+                return;
+            }
+
+            if (!isGameRunning || isPaused) return;
+
+            switch (e.code) {
+                case 'ArrowLeft':
+                    moveHorizontal(-1);
+                    break;
+                case 'ArrowRight':
+                    moveHorizontal(1);
+                    break;
+                case 'ArrowUp':
+                    rotateCurrentPiece();
+                    break;
+                case 'ArrowDown':
+                    softDrop();
+                    break;
+                case 'Space':
+                    hardDrop();
+                    break;
+            }
+        });
+
+        // Kontrol Layar Sentuh / Klik Mouse
+        function bindButtonAction(btnId, actionFn, allowRepeat = false) {
+            const btn = document.getElementById(btnId);
+            let repeatInterval = null;
+            let repeatTimeout = null;
+
+            const startAction = (e) => {
+                e.preventDefault();
+                actionFn();
+                if (allowRepeat) {
+                    repeatTimeout = setTimeout(() => {
+                        repeatInterval = setInterval(actionFn, 75);
+                    }, 220);
+                }
+            };
+
+            const stopAction = () => {
+                clearTimeout(repeatTimeout);
+                clearInterval(repeatInterval);
+            };
+
+            btn.addEventListener('mousedown', startAction);
+            btn.addEventListener('touchstart', startAction, { passive: false });
+
+            btn.addEventListener('mouseup', stopAction);
+            btn.addEventListener('mouseleave', stopAction);
+            btn.addEventListener('touchend', stopAction);
+            btn.addEventListener('touchcancel', stopAction);
+        }
+
+        bindButtonAction('btnLeft', () => moveHorizontal(-1), true);
+        bindButtonAction('btnRight', () => moveHorizontal(1), true);
+        bindButtonAction('btnDown', () => softDrop(), true);
+        bindButtonAction('btnRotate', () => rotateCurrentPiece(), false);
+        bindButtonAction('btnHardDrop', () => hardDrop(), false);
+
+        // Inisialisasi tampilan awal
+        resizeCanvas();
+        drawEmptyGrid();
+        drawNextPiece();
+    </script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Seru Interaktif</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="site_nav.css">
+    <style>
+        :root {
+            font-family: Inter, Arial, sans-serif;
+            color: #23364a;
+            background: #f3f9ff;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            --blue: #4a9de0;
+            --blue-dark: #287dbd;
+            --blue-soft: #eaf5ff;
+            --blue-line: #d7e9f8;
+            --muted: #74869a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 48px 20px;
+            display: grid;
+            place-items: center;
+            background:
+                radial-gradient(ellipse at 10% 12%, rgba(166, 218, 255, .36), transparent 34%),
+                radial-gradient(ellipse at 90% 88%, rgba(197, 230, 255, .58), transparent 35%),
+                #f6faff;
+        }
+
+        .quiz-card {
+            position: relative;
+            width: min(100%, 700px);
+            min-height: 440px;
+            padding: 32px;
+            overflow: hidden;
+            border: 1px solid rgba(211, 230, 246, .9);
+            border-radius: 24px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(48, 101, 145, .13);
+        }
+
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 22px;
+            border-bottom: 1px solid #e8f0f7;
+        }
+
+        .brand { display: flex; align-items: center; gap: 13px; }
+        .brand-icon {
+            display: grid;
+            width: 48px;
+            height: 48px;
+            flex: 0 0 48px;
+            place-items: center;
+            border-radius: 15px;
+            background: var(--blue-soft);
+            font-size: 24px;
+        }
+        .brand-kicker {
+            margin: 0 0 3px;
+            color: var(--blue-dark);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+        h1 { margin: 0; color: #20364d; font-size: 21px; font-weight: 800; }
+        .score-board {
+            padding: 9px 14px;
+            border: 1px solid var(--blue-line);
+            border-radius: 999px;
+            background: #f4faff;
+            color: #53738f;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .score-board strong { margin-left: 4px; color: var(--blue-dark); font-size: 16px; }
+        .hidden { display: none !important; }
+
+        .loading-screen { padding: 74px 12px; color: var(--muted); text-align: center; }
+        .spinner {
+            width: 46px;
+            height: 46px;
+            margin: 0 auto;
+            border: 4px solid #dceeff;
+            border-top-color: var(--blue);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        .loading-screen p { margin: 18px 0 0; font-size: 14px; font-weight: 500; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error-screen { padding: 52px 10px 24px; text-align: center; }
+        .error-icon {
+            display: grid;
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 18px;
+            place-items: center;
+            border-radius: 20px;
+            background: #fff3e8;
+            color: #b76a31;
+            font-size: 28px;
+            font-weight: 800;
+        }
+        .error-screen h2 { margin: 0 0 8px; color: #20364d; font-size: 23px; }
+        .error-screen p { margin: 0 0 22px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+        .quiz-screen { padding-top: 26px; }
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        #question-category {
+            max-width: 62%;
+            overflow: hidden;
+            color: var(--blue-dark);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .progress-track {
+            height: 7px;
+            margin: 12px 0 25px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #edf4fa;
+        }
+        .progress-fill {
+            width: 10%;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #7bc2f4, #398fd2);
+            transition: width .3s ease;
+        }
+        .question-panel {
+            min-height: 120px;
+            margin-bottom: 22px;
+            padding: 22px;
+            border: 1px solid #e5f0f8;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #f8fcff, #f0f8ff);
+        }
+        .question-label {
+            margin: 0 0 10px;
+            color: #88a0b5;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+        }
+        #question-text {
+            margin: 0;
+            color: #263d54;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.55;
+        }
+        .answer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+        .answer-option {
+            min-height: 58px;
+            padding: 14px 16px;
+            border: 1.5px solid #dce8f2;
+            border-radius: 12px;
+            background: #fff;
+            color: #354b60;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.45;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color .16s ease, background .16s ease, transform .16s ease;
+        }
+        .answer-option:hover:not(:disabled), .answer-option:focus-visible {
+            border-color: #83bdea;
+            outline: none;
+            background: #f3f9ff;
+            transform: translateY(-1px);
+        }
+        .answer-option:disabled { cursor: default; }
+        .answer-option.is-correct { border-color: #67b78b; background: #eaf8f0; color: #20633e; }
+        .answer-option.is-wrong { border-color: #e59a9f; background: #fff0f1; color: #913e46; }
+
+        .result-screen { padding: 52px 10px 24px; text-align: center; }
+        .result-icon {
+            display: grid;
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 18px;
+            place-items: center;
+            border-radius: 22px;
+            background: var(--blue-soft);
+            font-size: 32px;
+        }
+        .result-screen h2 { margin: 0 0 8px; color: #20364d; font-size: 28px; }
+        .result-screen > p { margin: 0 0 25px; color: var(--muted); font-size: 14px; }
+        .result-score {
+            margin: 0 auto 22px;
+            padding: 22px;
+            border: 1px solid var(--blue-line);
+            border-radius: 16px;
+            background: linear-gradient(135deg, #f4faff, #eaf5ff);
+        }
+        .result-score-label {
+            margin: 0;
+            color: #748ca2;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+        }
+        #final-score { margin: 7px 0 0; color: var(--blue-dark); font-size: 38px; font-weight: 800; }
+        .play-again {
+            width: 100%;
+            padding: 14px 20px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--blue);
+            box-shadow: 0 8px 18px rgba(64, 148, 212, .2);
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .2s ease, transform .2s ease;
+        }
+        .play-again:hover { background: var(--blue-dark); transform: translateY(-1px); }
+
+        @media (max-width: 560px) {
+            body { padding: 18px 12px; }
+            .quiz-card { min-height: auto; padding: 22px 18px; border-radius: 20px; }
+            .quiz-header { align-items: flex-start; }
+            .brand { gap: 10px; }
+            .brand-icon { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; font-size: 21px; }
+            h1 { font-size: 17px; }
+            .score-board { padding: 8px 10px; font-size: 11px; }
+            .score-board strong { font-size: 14px; }
+            .answer-buttons { grid-template-columns: 1fr; }
+            .question-panel { padding: 18px; }
+            #question-text { font-size: 17px; }
+            .result-screen { padding-top: 38px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="uas-nav" aria-label="Navigasi UAS Archive">
+        <a class="uas-nav__brand" href="index.html#beranda"><span class="uas-nav__mark" aria-hidden="true">RV</span><span>UAS Archive</span></a>
+        <div class="uas-nav__links">
+            <a class="uas-nav__home" href="index.html#beranda">Beranda</a>
+            <a href="index.html#tools">Tools</a>
+            <a href="index.html#games">Games</a>
+        </div>
+    </nav>
+    <main class="quiz-card">
+        <header class="quiz-header">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">🧠</div>
+                <div>
+                    <p class="brand-kicker">Tantang dirimu</p>
+                    <h1>Random AI Quiz</h1>
+                </div>
+            </div>
+            <div id="score-board" class="score-board hidden" aria-live="polite">
+                Skor <strong id="score">0</strong>
+            </div>
+        </header>
+
+        <div id="loading-screen" class="loading-screen" role="status">
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Sedang meracik soal untukmu...</p>
+        </div>
+
+        <section id="error-screen" class="error-screen hidden" role="alert">
+            <div class="error-icon" aria-hidden="true">!</div>
+            <h2>Soal belum dapat dimuat</h2>
+            <p id="error-message">Periksa koneksi internet dan coba lagi.</p>
+            <button onclick="fetchQuestions()" class="play-again">Coba lagi</button>
+        </section>
+
+        <section id="quiz-screen" class="quiz-screen hidden" aria-label="Kuis">
+            <div class="question-meta">
+                <span id="question-category">Kategori</span>
+                <span>Soal <span id="current-question-num">1</span> dari 10</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div class="question-panel">
+                <p class="question-label">Pertanyaan</p>
+                <h2 id="question-text">Pertanyaan akan muncul di sini...</h2>
+            </div>
+            <div id="answer-buttons" class="answer-buttons"></div>
+        </section>
+
+        <section id="result-screen" class="result-screen hidden">
+            <div class="result-icon" aria-hidden="true">🎉</div>
+            <h2>Quiz Selesai!</h2>
+            <p>Terima kasih sudah bermain. Sampai jumpa di tantangan berikutnya.</p>
+            <div class="result-score">
+                <p class="result-score-label">Skor akhir kamu</p>
+                <p id="final-score">0 / 10</p>
+            </div>
+            <button onclick="fetchQuestions()" class="play-again">Main lagi <span aria-hidden="true">↻</span></button>
+        </section>
+    </main>
+
+    <script>
+        const loadingScreen = document.getElementById('loading-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const errorScreen = document.getElementById('error-screen');
+        const scoreBoard = document.getElementById('score-board');
+
+        const questionText = document.getElementById('question-text');
+        const answerButtons = document.getElementById('answer-buttons');
+        const currentQuestionNum = document.getElementById('current-question-num');
+        const scoreDisplay = document.getElementById('score');
+        const finalScore = document.getElementById('final-score');
+        const questionCategory = document.getElementById('question-category');
+        const progressFill = document.getElementById('progress-fill');
+        const errorMessage = document.getElementById('error-message');
+
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // Fungsi mengambil soal acak dari API Open Trivia DB
+        async function fetchQuestions() {
+            loadingScreen.classList.remove('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            errorScreen.classList.add('hidden');
+            scoreBoard.classList.add('hidden');
+
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreDisplay.textContent = score;
+
+            try {
+                // Mengambil 10 soal pilihan ganda acak dari berbagai kategori
+                const response = await fetch('https://opentdb.com/api.php?amount=10&type=multiple');
+                if (!response.ok) {
+                    throw new Error(`Permintaan soal gagal (${response.status}).`);
+                }
+                const data = await response.json();
+
+                if (data.results && data.results.length > 0) {
+                    questions = data.results;
+                    loadingScreen.classList.add('hidden');
+                    quizScreen.classList.remove('hidden');
+                    scoreBoard.classList.remove('hidden');
+                    showQuestion();
+                } else {
+                    showError(data.response_code === 5
+                        ? 'Permintaan terlalu sering. Tunggu sebentar sebelum mencoba lagi.'
+                        : 'Soal belum tersedia saat ini. Silakan coba kembali beberapa saat lagi.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Terjadi kendala saat mengambil soal. Periksa koneksi internet lalu coba lagi.');
+            }
+        }
+
+        function showError(message) {
+            loadingScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            scoreBoard.classList.add('hidden');
+            errorMessage.textContent = message;
+            errorScreen.classList.remove('hidden');
+        }
+
+        // Menampilkan soal ke layar
+        function showQuestion() {
+            isAnswered = false;
+            resetState();
+
+            let currentQuestion = questions[currentQuestionIndex];
+            currentQuestionNum.textContent = currentQuestionIndex + 1;
+            questionCategory.textContent = decodeHTML(currentQuestion.category);
+            questionText.textContent = decodeHTML(currentQuestion.question);
+            progressFill.style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+
+            // Gabungkan jawaban benar dan salah, lalu acak posisinya
+            let answers = [...currentQuestion.incorrect_answers, currentQuestion.correct_answer];
+            answers.sort(() => Math.random() - 0.5);
+
+            answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = decodeHTML(answer);
+                button.classList.add('answer-option');
+
+                if (answer === currentQuestion.correct_answer) {
+                    button.dataset.correct = "true";
+                }
+
+                button.addEventListener('click', selectAnswer);
+                answerButtons.appendChild(button);
+            });
+        }
+
+        // Reset tombol pilihan sebelumnya
+        function resetState() {
+            while (answerButtons.firstChild) {
+                answerButtons.removeChild(answerButtons.firstChild);
+            }
+        }
+
+        // Logika saat pengguna memilih jawaban
+        function selectAnswer(e) {
+            if (isAnswered) return; // Mencegah klik ganda
+            isAnswered = true;
+
+            const selectedButton = e.target;
+            const correct = selectedButton.dataset.correct === "true";
+
+            if (correct) {
+                score += 10;
+                scoreDisplay.textContent = score;
+                selectedButton.classList.add('is-correct');
+            } else {
+                selectedButton.classList.add('is-wrong');
+            }
+
+            // Tunjukkan mana jawaban yang benar jika salah memilih
+            Array.from(answerButtons.children).forEach(button => {
+                if (button.dataset.correct === "true") {
+                    button.classList.add('is-correct');
+                }
+                button.disabled = true;
+            });
+
+            // Lanjut ke soal berikutnya atau tampilkan hasil setelah 1.5 detik
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1500);
+        }
+
+        // Tampilkan layar hasil akhir
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            scoreBoard.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalScore.textContent = `${score / 10} / ${questions.length}`;
+        }
+
+        // Helper untuk membersihkan format teks HTML khusus dari API (seperti &quot; atau &#039;)
+        function decodeHTML(html) {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = html;
+            txt.value = txt.value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+            return txt.value;
+        }
+
+        // Jalankan game pertama kali saat halaman dimuat
+        fetchQuestions();
+    </script>
+</body>
+</html>
